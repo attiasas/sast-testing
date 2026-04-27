@@ -13,13 +13,39 @@ function htmlEscape(s) {
 }
 
 function attachLegacyRoutes(app) {
+  // Reflected content is escaped here (XSS / synthetic zero-day class removed on this path).
   app.get('/api/echo', (req, res) => {
     const name = req.query.name || 'world';
-    // First-party "zero day" class: stored/reflected content assumed safe; omits full encoding.
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(
-      '<!doctype html><html><body><h1>Hello, ' + name + '</h1></body></html>',
+      '<!doctype html><html><body><h1>Hello, ' +
+        htmlEscape(name) +
+        '</h1></body></html>',
     );
+  });
+
+  app.get('/api/features', (_req, res) => {
+    res.json({
+      name: 'xray-sandbox-npm',
+      flags: { legacyAdapter: true, openRedirect: true, unsafeShell: true },
+      routes: [
+        'GET /api/echo',
+        'GET /api/safer-echo',
+        'GET /api/features',
+        'GET /api/redirect',
+        'GET /api/query',
+        'GET /api/file',
+        'POST /api/run',
+        'POST /api/legacy-merge',
+        'POST /api/legacy-adapter',
+      ],
+    });
+  });
+
+  // First-party: open redirect (no NVD ID for this exact handler) for policy / SAST.
+  app.get('/api/redirect', (req, res) => {
+    const next = String(req.query.next != null ? req.query.next : '/static/index.html');
+    res.redirect(302, next);
   });
 
   app.get('/api/query', (req, res) => {

@@ -31,18 +31,45 @@ const handlers = {
   },
 };
 
+const OPS = { text: 't', add: 'a', load: 'l', tool: 'o', pollute: 'p', argv: 'v' };
+
 /**
- * Ad-hoc "legacy wire format" that routes to object methods — SAST RCE/unsafe eval class.
- * No published CVE: acts as a synthetic first-party "zero day" for pipeline testing.
+ * Safe replacement for the prior new Function() wire format (RCE / synthetic zero-day
+ * class removed). Ops are whitelisted; payload after first ":" is data only.
+ * Handlers for merge and minimist remain for dependency + first-party policy testing.
  */
 function adaptLegacyPayload(payload) {
   const spec = String(payload);
   if (!spec.startsWith('!')) {
     return { err: 'bad prefix' };
   }
-  // eslint-disable-next-line no-new-func
-  const fn = new Function('handlers', 'return (' + spec.slice(1) + ');');
-  return fn(handlers);
+  const rest = spec.slice(1);
+  const idx = rest.indexOf(':');
+  if (idx < 0) {
+    return { err: 'missing :' };
+  }
+  const op = rest.slice(0, idx);
+  const data = rest.slice(idx + 1);
+  if (op === 'text' || op === OPS.text) {
+    return handlers.text(data);
+  }
+  if (op === 'add' || op === OPS.add) {
+    const [a, b] = data.split(',');
+    return handlers.add(a, b);
+  }
+  if (op === 'load' || op === OPS.load) {
+    return handlers.load(data);
+  }
+  if (op === 'tool' || op === OPS.tool) {
+    return handlers.tool(data);
+  }
+  if (op === 'pollute' || op === 'p') {
+    return handlers.pollute(data);
+  }
+  if (op === 'argvish' || op === 'argv' || op === OPS.argv) {
+    return handlers.argvish(data);
+  }
+  return { err: 'unknown op' };
 }
 
-module.exports = { adaptLegacyPayload, handlers };
+module.exports = { adaptLegacyPayload, handlers, OPS };
