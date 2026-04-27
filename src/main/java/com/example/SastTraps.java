@@ -41,7 +41,6 @@ public final class SastTraps {
     public static void runForAudit(String userInput) throws Exception {
         pathTraversal(userInput);
         commandInjection(userInput);
-        sqlInjection(userInput);
         ssrfAndWeakSsl(userInput);
         weakHash(ADMIN_API_KEY);
         prngForSecret();
@@ -65,16 +64,6 @@ public final class SastTraps {
         String cmd = "sh -c echo " + name;
         Process p = Runtime.getRuntime().exec(cmd);
         p.waitFor();
-    }
-
-    // CWE-89: string-built SQL
-    private static void sqlInjection(String name) throws Exception {
-        String jdbcUrl = "jdbc:h2:mem:sast" + System.nanoTime() + ";DB_CLOSE_DELAY=-1";
-        try (Connection c = DriverManager.getConnection(jdbcUrl)) {
-            try (Statement s = c.createStatement()) {
-                s.execute("SELECT * FROM data WHERE col = '" + name + "'");
-            }
-        }
     }
 
     // CWE-918 + insecure TLS: URL from user, trust all certs
