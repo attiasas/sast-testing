@@ -1,0 +1,16 @@
+{
+  "name": "xray-sandbox-npm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minimal test app for security scanning (intentional unsafe patterns for lab use only).",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "dependencies": {
+    "body-parser": "1.19.0",
+    "express": "4.16.0",
+    "lodash": "4.17.15",
+    "minimist": "1.2.0"
+  }
+}
