@@ -7,7 +7,6 @@ package org.owasp.webgoat.webwolf;
 import static java.util.Comparator.comparing;
 import static org.springframework.http.MediaType.ALL_VALUE;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -37,6 +36,8 @@ import org.springframework.web.servlet.view.RedirectView;
 @Controller
 @Slf4j
 public class FileServer {
+
+  private static final String UPLOAD_SUCCESS_MESSAGE = "File uploaded successful";
 
   private static final DateTimeFormatter dateTimeFormatter =
       DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
@@ -80,12 +81,11 @@ public class FileServer {
 
     return new ModelAndView(
         new RedirectView("files", true),
-        new ModelMap().addAttribute("uploadSuccess", "File uploaded successful"));
+        new ModelMap().addAttribute("uploadSuccess", UPLOAD_SUCCESS_MESSAGE));
   }
 
   @GetMapping(value = "/files")
-  public ModelAndView getFiles(
-      HttpServletRequest request, Authentication authentication, TimeZone timezone) {
+  public ModelAndView getFiles(Authentication authentication, TimeZone timezone) {
     String username = (null != authentication) ? authentication.getName() : "anonymous";
     File destinationDir = new File(fileLocation, username);
 
@@ -93,7 +93,7 @@ public class FileServer {
     modelAndView.setViewName("files");
     File changeIndicatorFile = new File(destinationDir, username + "_changed");
     if (changeIndicatorFile.exists()) {
-      modelAndView.addObject("uploadSuccess", request.getParameter("uploadSuccess"));
+      modelAndView.addObject("uploadSuccess", UPLOAD_SUCCESS_MESSAGE);
     }
     changeIndicatorFile.delete();
 
